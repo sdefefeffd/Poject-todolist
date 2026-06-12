@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:3000; img-src 'self' data: blob:;">
+
+    <title>To-Do List | Управление задачами</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Стили для контейнера */
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Стили для экрана входа */
+        .login-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            margin: 50px auto;
+            text-align: center;
+        }
+
+        .login-container h2 {
+            margin-bottom: 1.5rem;
+            color: #333;
+            font-size: 1.8rem;
+        }
+
+        .login-container input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .login-container input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .login-container button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .login-container button:hover {
+            background: #5a67d8;
+        }
+
+        .error {
+            color: #e53e3e;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .switch {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .switch a {
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .switch a:hover {
+            text-decoration: underline;
+        }
+
+        /* Стили для основного приложения */
+        .main-app {
+            display: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            color: #333;
+        }
+
+        .user-info {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .username {
+            font-weight: 500;
+            color: #667eea;
+        }
+
+        .logout {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+
+        .logout:hover {
+            background: #dc2626;
+        }
+
+        .add-task-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .add-task-panel h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .add-task-panel input, 
+        .add-task-panel textarea {
+            width: 100%;
+            margin-bottom: 12px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+
+        .add-task-panel textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        .tasks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 20px;
+            padding: 18px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .task-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .task-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .task-header input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+        }
+
+        .task-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            flex: 1;
+            color: #1f2937;
+        }
+
+        .completed .task-title {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        .task-meta {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin: 8px 0 8px 34px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .subtask-btn, .delete-btn {
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            border-radius: 20px;
+        }
+
+        .subtask-btn {
+            background: #10b981;
+        }
+
+        .subtask-btn:hover {
+            background: #059669;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+        }
+
+        .description {
+            margin: 12px 0 8px 34px;
+            color: #4b5563;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .files-section {
+            margin: 12px 0 8px 34px;
+            padding-left: 10px;
+            border-left: 2px solid #e2e8f0;
+        }
+
+        .files-section > div:first-child {
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+
+        .add-file-btn {
+            background: #8b5cf6;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            margin-left: 8px;
+        }
+
+        .add-file-btn:hover {
+            background: #7c3aed;
+        }
+
+        .file-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .file-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f1f5f9;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+        }
+
+        .file-link {
+            color: #3b82f6;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .file-link:hover {
+            text-decoration: underline;
+        }
+
+        .file-delete {
+            background: none;
+            color: #9ca3af;
+            padding: 0;
+            font-size: 1rem;
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        .file-delete:hover {
+            color: #ef4444;
+        }
+
+        .subtasks-list {
+            margin-top: 15px;
+            margin-left: 35px;
+            border-left: 2px dashed #cbd5e1;
+            padding-left: 18px;
+        }
+
+        .subtask-item {
+            background: #f9fafb;
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .add-subtask-form {
+            display: flex;
+            gap: 8px;
+            margin: 12px 0 0;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .add-subtask-form input {
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid #ccc;
+            font-size: 0.9rem;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .add-subtask-form button {
+            padding: 6px 14px;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .task-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .task-actions {
+                margin-left: 34px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Форма входа/регистрации -->
+    <div id="login-screen" class="login-container">
+        <h2 id="form-title">Вход</h2>
+        <input type="text" id="username" placeholder="Логин" autocomplete="off">
+        <input type="password" id="password" placeholder="Пароль">
+        <button id="submit-btn">Войти</button>
+        <div class="error" id="error-msg"></div>
+        <div class="switch">
+            <span id="toggle-text">Нет аккаунта? <a id="toggle-link">Зарегистрироваться</a></span>
+        </div>
+    </div>
+
+    <!-- Основное приложение -->
+    <div id="main-app" class="main-app">
+        <div class="app-container">
+            <div class="header">
+                <h1>Список задач</h1>
+                <div class="user-info">
+                    <span class="username" id="username-display"></span>
+                    <button id="logout-btn" class="logout">Выйти</button>
+                </div>
+            </div>
+
+            <div class="add-task-panel">
+                <h3>Новая задача</h3>
+                <input type="text" id="task-title" placeholder="Название задачи">
+                <textarea id="task-desc" placeholder="Описание задачи"></textarea>
+                <input type="datetime-local" id="task-deadline">
+                <input type="datetime-local" id="task-reminder" placeholder="Напоминание">
+                <button id="create-task">+ Добавить задачу</button>
+            </div>
+
+            <div id="tasks-list" class="tasks-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // Глобальные переменные
+        let currentUser = null;
+        let allTasks = [];
+        let isLogin = true;
+
+        // DOM элементы
+        const loginScreen = document.getElementById('login-screen');
+        const mainApp = document.getElementById('main-app');
+        const usernameDisplay = document.getElementById('username-display');
+        const logoutBtn = document.getElementById('logout-btn');
+        const createTaskBtn = document.getElementById('create-task');
+        const tasksContainer = document.getElementById('tasks-list');
+
+        // Элементы формы входа
+        const formTitle = document.getElementById('form-title');
+        const submitBtn = document.getElementById('submit-btn');
+        const toggleLink = document.getElementById('toggle-link');
+        const errorMsg = document.getElementById('error-msg');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+
+        // Вспомогательные функции
+        async function apiFetch(url, options = {}) {
+            const res = await fetch(url, options);
+            if (res.status === 401) {
+                showLoginScreen();
+                throw new Error('Unauthorized');
+            }
+            const data = await res.json();
+            return data;
+        }
+
+        function showLoginScreen() {
+            loginScreen.style.display = 'block';
+            mainApp.style.display = 'none';
+            isLogin = true;
+            formTitle.innerText = 'Вход';
+            submitBtn.innerText = 'Войти';
+            toggleLink.innerText = 'Зарегистрироваться';
+            usernameInput.value = '';
+            passwordInput.value = '';
+            errorMsg.innerText = '';
+        }
+
+        function showMainApp(username) {
+            loginScreen.style.display = 'none';
+            mainApp.style.display = 'block';
+            usernameDisplay.innerText = username;
+            loadTasks();
+        }
+
+        // Функции работы с задачами
+        async function loadTasks() {
+            const tasks = await apiFetch('/api/tasks');
+            allTasks = tasks;
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const mainTasks = allTasks.filter(t => t.parent_id === null);
+            tasksContainer.innerHTML = mainTasks.map(task => renderTaskCard(task)).join('');
+            attachEventHandlers();
+        }
+
+        function renderTaskCard(task, isSubtask = false) {
+            const subtasks = allTasks.filter(t => t.parent_id === task.id);
+            const completedClass = task.completed ? 'completed' : '';
+            
+            return `
+                <div class="task-card ${completedClass}" data-task-id="${task.id}">
+                    <div class="task-header">
+                        <input type="checkbox" class="task-complete" ${task.completed ? 'checked' : ''}>
+                        <span class="task-title">${escapeHtml(task.title)}</span>
+                        <div class="task-actions">
+                            <button class="subtask-btn" data-id="${task.id}">+ Подзадача</button>
+                            <button class="delete-btn" data-id="${task.id}">Удалить</button>
+                        </div>
+                    </div>
+                    ${task.description ? `<div class="description">${escapeHtml(task.description)}</div>` : ''}
+                    <div class="task-meta">
+                        ${task.deadline ? `<span>Дедлайн: ${formatDateTime(task.deadline)}</span>` : ''}
+                        ${task.reminder_time ? `<span>Напоминание: ${formatDateTime(task.reminder_time)}</span>` : ''}
+                    </div>
+                    <div class="files-section" id="files-${task.id}">
+                        <div>
+                            Файлы
+                            <button class="add-file-btn" data-id="${task.id}">Прикрепить файл</button>
+                        </div>
+                        <div id="file-list-${task.id}" class="file-list"></div>
+                    </div>
+                    <div class="subtasks-list" id="subtasks-${task.id}">
+                        ${subtasks.map(sub => renderTaskCard(sub, true)).join('')}
+                        <div class="add-subtask-form" id="subtask-form-${task.id}" style="display: none;">
+                            <input type="text" id="subtask-title-${task.id}" placeholder="Название подзадачи">
+                            <input type="datetime-local" id="subtask-deadline-${task.id}">
+                            <button class="save-subtask" data-parent="${task.id}">Создать</button>
+                            <button class="cancel-subtask" data-parent="${task.id}">Отмена</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function formatDateTime(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleString('ru-RU');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        async function attachEventHandlers() {
+            // Чекбоксы выполнения
+            document.querySelectorAll('.task-complete').forEach(cb => {
+                const taskDiv = cb.closest('.task-card');
+                const taskId = taskDiv.dataset.taskId;
+                cb.removeEventListener('change', toggleComplete);
+                cb.addEventListener('change', toggleComplete);
+                
+                async function toggleComplete(e) {
+                    const completed = e.target.checked;
+                    await apiFetch(`/api/tasks/${taskId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ completed })
+                    });
+                    await loadTasks();
+                }
+            });
+
+            // Кнопки удаления
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.removeEventListener('click', deleteTask);
+                btn.addEventListener('click', deleteTask);
+                
+                async function deleteTask(e) {
+                    const taskId = btn.dataset.id;
+                    if (confirm('Удалить задачу и все подзадачи?')) {
+                        await apiFetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+                        await loadTasks();
+                    }
+                }
+            });
+
+            // Кнопки добавления подзадачи
+            document.querySelectorAll('.subtask-btn').forEach(btn => {
+                btn.removeEventListener('click', showSubtaskForm);
+                btn.addEventListener('click', showSubtaskForm);
+                
+                function showSubtaskForm(e) {
+                    const parentId = btn.dataset.id;
+                    const formDiv = document.getElementById(`subtask-form-${parentId}`);
+                    if (formDiv) formDiv.style.display = 'flex';
+                }
+            });
+
+            // Сохранение подзадачи
+            document.querySelectorAll('.save-subtask').forEach(btn => {
+                btn.removeEventListener('click', saveSubtask);
+                btn.addEventListener('click', saveSubtask);
+                
+                async function saveSubtask(e) {
+                    const parentId = btn.dataset.parent;
+                    const titleInput = document.getElementById(`subtask-title-${parentId}`);
+                    const deadlineInput = document.getElementById(`subtask-deadline-${parentId}`);
+                    const title = titleInput.value.trim();
+                    
+                    if (!title) {
+                        alert('Введите название подзадачи');
+                        return;
+                    }
+                    
+                    await apiFetch('/api/tasks', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            parent_id: parentId,
+                            title: title,
+                            deadline: deadlineInput.value || null
+                        })
+                    });
+                    
+                    titleInput.value = '';
+                    deadlineInput.value = '';
+                    document.getElementById(`subtask-form-${parentId}`).style.display = 'none';
+                    await loadTasks();
+                }
+            });
+
+            // Отмена создания подзадачи
+            document.querySelectorAll('.cancel-subtask').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const parentId = btn.dataset.parent;
+                    document.getElementById(`subtask-form-${parentId}`).style.display = 'none';
+                });
+            });
+
+            // Прикрепление файлов
+            document.querySelectorAll('.add-file-btn').forEach(btn => {
+                btn.removeEventListener('click', attachFile);
+                btn.addEventListener('click', attachFile);
+                
+                async function attachFile(e) {
+                    const taskId = btn.dataset.id;
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.onchange = async () => {
+                        if (input.files.length) {
+                            const formData = new FormData();
+                            formData.append('file', input.files[0]);
+                            await fetch(`/api/tasks/${taskId}/files`, {
+                                method: 'POST',
+                                body: formData
+                            });
+                            await loadFilesForTask(taskId);
+                        }
+                    };
+                    input.click();
+                }
+            });
+            
+            // Загрузка файлов для каждой задачи
+            for (const task of allTasks) {
+                await loadFilesForTask(task.id);
+            }
+        }
+
+        async function loadFilesForTask(taskId) {
+            const files = await apiFetch(`/api/tasks/${taskId}/files`);
+            const fileListDiv = document.getElementById(`file-list-${taskId}`);
+            
+            if (fileListDiv) {
+                fileListDiv.innerHTML = files.map(file => `
+                    <div class="file-item">
+                        <a class="file-link" data-file-id="${file.id}" data-filename="${file.filename}">${escapeHtml(file.originalname)}</a>
+                        <span class="file-delete" data-file-id="${file.id}" style="cursor: pointer;">✖</span>
+                    </div>
+                `).join('');
+                
+                // Скачивание файлов
+                document.querySelectorAll(`#file-list-${taskId} .file-link`).forEach(link => {
+                    link.removeEventListener('click', downloadFile);
+                    link.addEventListener('click', downloadFile);
+                    
+                    async function downloadFile(e) {
+                        const fileId = link.dataset.fileId;
+                        window.open(`/api/files/${fileId}/download`, '_blank');
+                    }
+                });
+                
+                // Удаление файлов
+                document.querySelectorAll(`#file-list-${taskId} .file-delete`).forEach(del => {
+                    del.removeEventListener('click', deleteFile);
+                    del.addEventListener('click', deleteFile);
+                    
+                    async function deleteFile(e) {
+                        const fileId = del.dataset.fileId;
+                        if (confirm('Удалить файл?')) {
+                            await apiFetch(`/api/files/${fileId}`, { method: 'DELETE' });
+                            await loadFilesForTask(taskId);
+                        }
+                    }
+                });
+            }
+        }
+
+        // Создание новой задачи
+        if (createTaskBtn) {
+            createTaskBtn.onclick = async () => {
+                const title = document.getElementById('task-title').value.trim();
+                const description = document.getElementById('task-desc').value.trim();
+                const deadline = document.getElementById('task-deadline').value;
+                const reminder = document.getElementById('task-reminder').value;
+                
+                if (!title) {
+                    alert('Введите название задачи');
+                    return;
+                }
+                
+                await apiFetch('/api/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title,
+                        description,
+                        deadline: deadline || null,
+                        reminder_time: reminder || null
+                    })
+                });
+                
+                document.getElementById('task-title').value = '';
+                document.getElementById('task-desc').value = '';
+                document.getElementById('task-deadline').value = '';
+                document.getElementById('task-reminder').value = '';
+                await loadTasks();
+            };
+        }
+
+        // Функции авторизации
+        async function handleAuth() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            
+            if (!username || !password) {
+                errorMsg.innerText = 'Заполните все поля';
+                return;
+            }
+            
+            const endpoint = isLogin ? '/api/login' : '/api/register';
+            
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    if (isLogin) {
+                        showMainApp(username);
+                    } else {
+                        errorMsg.innerText = 'Регистрация успешна! Теперь войдите.';
+                        setTimeout(() => {
+                            isLogin = true;
+                            formTitle.innerText = 'Вход';
+                            submitBtn.innerText = 'Войти';
+                            toggleLink.innerText = 'Зарегистрироваться';
+                            errorMsg.innerText = '';
+                            usernameInput.value = '';
+                            passwordInput.value = '';
+                        }, 1500);
+                    }
+                } else {
+                    errorMsg.innerText = data.error || 'Ошибка авторизации';
+                }
+            } catch (err) {
+                errorMsg.innerText = 'Ошибка соединения с сервером';
+            }
+        }
+
+        // Выход
+        if (logoutBtn) {
+            logoutBtn.onclick = async () => {
+                await fetch('/api/logout', { method: 'POST' });
+                showLoginScreen();
+            };
+        }
+
+        // Переключение между входом и регистрацией
+        toggleLink.onclick = () => {
+            isLogin = !isLogin;
+            formTitle.innerText = isLogin ? 'Вход' : 'Регистрация';
+            submitBtn.innerText = isLogin ? 'Войти' : 'Зарегистрироваться';
+            toggleLink.innerText = isLogin ? 'Зарегистрироваться' : 'Войти';
+            errorMsg.innerText = '';
+            usernameInput.value = '';
+            passwordInput.value = '';
+        };
+
+        submitBtn.onclick = handleAuth;
+        
+        // Проверка авторизации при загрузке
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth');
+                const data = await res.json();
+                
+                if (data.authenticated) {
+                    showMainApp(data.username);
+                } else {
+                    showLoginScreen();
+                }
+            } catch (err) {
+                showLoginScreen();
+            }
+        }
+        
+        // Напоминания
+        let reminderInterval = null;
+        
+        function startReminderChecker() {
+            if (reminderInterval) clearInterval(reminderInterval);
+            
+            reminderInterval = setInterval(async () => {
+                if (loginScreen.style.display === 'none') {
+                    try {
+                        const tasks = await apiFetch('/api/tasks');
+                        const now = new Date();
+                        
+                        for (const task of tasks) {
+                            if (task.reminder_time && !task.completed) {
+                                const reminderDate = new Date(task.reminder_time);
+                                if (reminderDate <= now) {
+                                    if (Notification.permission === 'granted') {
+                                        new Notification('Напоминание о задаче', {
+                                            body: `"${task.title}" - время выполнения!`,
+                                            icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%23667eea"%3E%3Cpath stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /%3E%3C/svg%3E'
+                                        });
+                                    } else if (Notification.permission !== 'denied') {
+                                        Notification.requestPermission();
+                                    }
+                                    
+                                    // Удаляем напоминание, чтобы не повторять
+                                    await apiFetch(`/api/tasks/${task.id}`, {
+                                        method: 'PUT',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ reminder_time: null })
+                                    });
+                                }
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Reminder check error:', err);
+                    }
+                }
+            }, 30000);
+        }
+        
+        // Запрос разрешения на уведомления
+        if (Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+        
+        // Инициализация
+        checkAuth();
+        startReminderChecker();
+    </script>
+</body>
+</html>
